@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - 'desktop.py'
+      - 'index.html'
+      - 'sw.js'
       - '.github/workflows/build-apps.yml'
 permissions:
   contents: read
@@ -35,9 +37,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Verify preinstalled Android SDK
+      - name: Ensure Android SDK 35 is installed
         run: |
-          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          fi
           ls "$ANDROID_HOME/build-tools"
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
