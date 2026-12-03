@@ -20,8 +20,10 @@ jobs:
       - name: Scan authorized repositories
         env:
           COREFLOW_TOKEN: ${{ secrets.COREFLOW_TOKEN }}
+          COREFLOW_RETRY: ${{ vars.COREFLOW_RETRY }}
         run: |
           test -n "$COREFLOW_TOKEN" || { echo "Missing COREFLOW_TOKEN"; exit 1; }
+          python -m py_compile coreflow.py
           python coreflow.py
       - uses: actions/upload-artifact@v4
         with:
