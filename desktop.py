@@ -6,7 +6,7 @@ def request(path):
     with urllib.request.urlopen("https://api.github.com"+path,timeout=20) as r:
         return json.load(r)
 def command(s):
-    if s.lower() in ("help","උදව්"): return "check all | status REPO | open app"
+    if s.lower() in ("help","උදව්"): return "check all | status REPO | open app | ask a question (local Ollama)"
     if s.lower() in ("check all","check all repositories"):
         return "\n".join(r["name"] for r in request("/users/"+OWNER+"/repos?per_page=100"))
     m=re.fullmatch(r"status ([\w.-]+)",s,re.I)
@@ -14,7 +14,14 @@ def command(s):
         return "\n".join(r["name"]+" | "+str(r["conclusion"] or r["status"])+" | "+r["created_at"] for r in request("/repos/"+OWNER+"/"+m[1]+"/actions/runs?per_page=5")["workflow_runs"]) or "No runs"
     if s.lower()=="open app":
         webbrowser.open("https://gamingpoddagames.github.io/CoreFlow/");return "Opening web app"
-    return "Unsupported command. Type help."
+    # Local inference only; never execute model output or send credentials.
+    payload=json.dumps({"model":"qwen2.5:1.5b","prompt":s,"stream":False}).encode()
+    req=urllib.request.Request("http://127.0.0.1:11434/api/generate",data=payload,headers={"Content-Type":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=180) as r:
+            return json.load(r)["response"]
+    except (OSError,ValueError,KeyError):
+        return "Local AI unavailable. Install Ollama and run: ollama pull qwen2.5:1.5b. GitHub commands still work."
 root=tk.Tk();root.title("CoreFlow");root.geometry("760x560")
 log=scrolledtext.ScrolledText(root,bg="#101827",fg="#e6edf7",font=("Segoe UI",12));log.pack(fill="both",expand=True,padx=12,pady=12)
 entry=tk.Entry(root,font=("Segoe UI",12));entry.pack(fill="x",padx=12)
