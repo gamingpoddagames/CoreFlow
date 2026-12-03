@@ -1,17 +1,25 @@
 import tkinter as tk
 from tkinter import scrolledtext
-import urllib.request,json,threading,re,webbrowser
+import urllib.request,json,threading,re,webbrowser,os
 OWNER="gamingpoddagames"
 def request(path):
     with urllib.request.urlopen("https://api.github.com"+path,timeout=20) as r:
         return json.load(r)
 def command(s):
-    if s.lower() in ("help","උදව්"): return "check all | status REPO | open app | ask a question (local Ollama)"
+    if s.lower() in ("help","උදව්"): return "check all | status REPO | repair all | open app | ask a question (local Ollama)"
     if s.lower() in ("check all","check all repositories"):
         return "\n".join(r["name"] for r in request("/users/"+OWNER+"/repos?per_page=100"))
     m=re.fullmatch(r"status ([\w.-]+)",s,re.I)
     if m:
         return "\n".join(r["name"]+" | "+str(r["conclusion"] or r["status"])+" | "+r["created_at"] for r in request("/repos/"+OWNER+"/"+m[1]+"/actions/runs?per_page=5")["workflow_runs"]) or "No runs"
+    if s.lower() in ("repair all","fix all","repair all repositories","ඔක්කොම හදන්න"):
+        token=os.environ.get("COREFLOW_CLIENT_TOKEN")
+        if not token:
+            webbrowser.open("https://gamingpoddagames.github.io/CoreFlow/")
+            return "Use repair all in the web app to authorize, or set COREFLOW_CLIENT_TOKEN before starting this app."
+        req=urllib.request.Request("https://api.github.com/repos/"+OWNER+"/CoreFlow/actions/workflows/health.yml/dispatches",data=json.dumps({"ref":"main"}).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/vnd.github+json"},method="POST")
+        with urllib.request.urlopen(req,timeout=20):
+            return "Repair check accepted. Check Actions for results."
     if s.lower()=="open app":
         webbrowser.open("https://gamingpoddagames.github.io/CoreFlow/");return "Opening web app"
     # Local inference only; never execute model output or send credentials.
