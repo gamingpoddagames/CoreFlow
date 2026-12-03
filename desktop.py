@@ -1,0 +1,31 @@
+import tkinter as tk
+from tkinter import scrolledtext
+import urllib.request,json,threading,re,webbrowser
+OWNER="gamingpoddagames"
+def request(path):
+    with urllib.request.urlopen("https://api.github.com"+path,timeout=20) as r:
+        return json.load(r)
+def command(s):
+    if s.lower() in ("help","උදව්"): return "check all | status REPO | open app"
+    if s.lower() in ("check all","check all repositories"):
+        return "\n".join(r["name"] for r in request("/users/"+OWNER+"/repos?per_page=100"))
+    m=re.fullmatch(r"status ([\w.-]+)",s,re.I)
+    if m:
+        return "\n".join(r["name"]+" | "+str(r["conclusion"] or r["status"])+" | "+r["created_at"] for r in request("/repos/"+OWNER+"/"+m[1]+"/actions/runs?per_page=5")["workflow_runs"]) or "No runs"
+    if s.lower()=="open app":
+        webbrowser.open("https://gamingpoddagames.github.io/CoreFlow/");return "Opening web app"
+    return "Unsupported command. Type help."
+root=tk.Tk();root.title("CoreFlow");root.geometry("760x560")
+log=scrolledtext.ScrolledText(root,bg="#101827",fg="#e6edf7",font=("Segoe UI",12));log.pack(fill="both",expand=True,padx=12,pady=12)
+entry=tk.Entry(root,font=("Segoe UI",12));entry.pack(fill="x",padx=12)
+def show(s): log.insert("end",s+"\n\n");log.see("end")
+def send(event=None):
+    s=entry.get().strip();entry.delete(0,"end")
+    if not s:return
+    show("You: "+s)
+    def work():
+        try: result=command(s)
+        except Exception as e: result=str(e)
+        root.after(0,lambda:show("CoreFlow: "+result))
+    threading.Thread(target=work,daemon=True).start()
+tk.Button(root,text="Send",command=send).pack(pady=8);entry.bind("<Return>",send);show("CoreFlow: Type help.");root.mainloop()
